@@ -134,6 +134,8 @@
 **Caso positivo (08/09/2026, algar, pagamento-instrumento-salvo-derivacao-unica)**: 5 mutantes do Passo 6 (M1 `if (false as boolean)` no lugar da guarda `running`, M7 `await` removido, M11 escrita antes da guarda `suportaWallet`, M14 item nascendo `'A'`, M15 `semanticaEsperada` ignorada), todos **type-correct** (cast, reordenação de statement, troca de literal), cada um com a lista **nomeada** das asserções que caíram (3/5/1/1/2), originais copiados antes e `diff` vazio após restaurar, re-execução 213/213 — é o formato que a regra (2) pede; "N vermelhos" sem nome não teria distinguido M14 (1 asserção, a única que pina o `'I'`) de um mutante inválido.
 **Reforço (23/09/2026, algar consumo-hyperflow-repasse)**: rotular o mutante pelo MÉTODO (não pela linha) revelou que 2 sobreviventes "distintos" eram o mesmo caminho sem teste; mutante que morre por erro de tipo não prova teste.
 
+**Reforço (14/12/2026, algar, cobranca-pelo-cadastro-pagamento)**: o sinal mais barato de mutante que não compilou é o **total de testes**. A suíte do arquivo cai inteira por erro de TS e o número de vermelhos pode coincidir com o da baseline do recorte, dando falso "morto" ou falso "igual". Toda medição de mutante confere o total de testes executados contra a rodada sem mutante; total menor = mutante inválido, refazer. Foi essa conferência que mostrou que "carimbo antes do HTTP" estava sem teste.
+
 ### J-014 — Asserção que pina um MOMENTO (posição absoluta, `slice(-2)`, "X é o último") em vez da REGRA (ordem relativa, contiguidade, conjunto) transforma toda união aditiva futura em falsa regressão — e a mudança do teste alheio é DESVIO registrado, não edição silenciosa
 
 **Contexto**: teste estrutural de uma feature anterior que assere a forma de um mapa/enum/union compartilhado (`TIPO_CONFIG` de eventos, `NOME_PROVIDER`, lista de tipos) sob a regra do projeto "merge ADITIVO no fim, nunca sobrescrever" (L057 do projeto) — e a feature seguinte acrescenta as suas chaves no fim, como a regra manda.
@@ -348,3 +350,17 @@
 **Problema**: prefixo longo determinístico e chave de cache fixa. Uma execução feita menos de 30 minutos antes deixou o prefixo no cache implícito do provedor: a 1ª chamada da execução seguinte LEU (8 815 tokens lidos, 0 escritos) e o teste falhou com o adapter certo. O defeito era do teste: não era independente da execução anterior.
 **Regra**: (1) o prefixo começa com um nonce (`crypto.randomUUID()`), porque o cache casa por prefixo exato, seguido do texto longo; conferir que continua acima do mínimo cacheável; a chave de cache, quando existe, também leva o nonce; (2) teste que só assere LEITURA na 2ª chamada é independente por natureza e não precisa de nonce; (3) na falha, imprimir os contadores de uso crus (foi o que mostrou a causa); (4) as asserções do contrato não mudam — muda só a entrada; (5) sem as variáveis de ambiente a suíte pula, e a contagem de pulados é conferida.
 **Origem**: iara, rodada 008-llm-provider (13/12/2026) — `EVALUATION.md` §Loop 3 (QA), `packages/llm/test/live/live-helper.ts` (`prefixoUnico`); L032 do projeto.
+
+### J-043 — Controle positivo também precisa de mutante: para cada guarda nova, um caso que só ela separa
+
+**Contexto**: correção do Passo 6 acrescenta uma guarda (ignorar intervalo de vigência vazio na checagem de sobreposição) junto com um teste "de controle" (registro cancelado não bloqueia o novo).
+**Problema**: o controle passava com a guarda e sem ela, porque o cenário escolhido não chegava a cruzar as janelas. O mutante "sem a guarda" sobreviveu com a suíte verde e só foi visto na iteração seguinte.
+**Regra**: (1) cada guarda nova entra com um mutante que a remove; (2) se o mutante sobrevive, o controle é vacuoso: escrever o caso que só a guarda separa (aqui: cancelada a partir de hoje+5, nova a partir de hoje+1 ⇒ aceita); (3) o relatório lista o par guarda → caso que a mata, pelo nome do teste.
+**Origem**: algar, rodada cobranca-pelo-cadastro-pagamento (14/12/2026) — `EVALUATION.md` §Seção 1 (it.3) e aprendizado 7.
+
+### J-044 — Caso "para os N provedores" escrito num `describe` de um caminho só deixa o N-ésimo sem teste
+
+**Contexto**: regra que vale para N variantes (3 provedores de pagamento) com caminhos de código diferentes por variante.
+**Problema**: os casos foram escritos uma vez, dentro do `describe` de um provedor, com o título dizendo "os 3 provedores". O terceiro seguia por um caminho antigo, sem conferência de valor nem de identificador, e nenhum teste passava por ele.
+**Regra**: regra multi-variante ⇒ `describe.each(variantes)` com um **controle positivo por variante** (o caso feliz que prova que o teste percorre o caminho daquela variante); a variante que precisa de dublê próprio declara o dublê na tabela do `each`. Um mutante por variante ("esta variante usa o caminho antigo") fecha a prova.
+**Origem**: algar, rodada cobranca-pelo-cadastro-pagamento (14/12/2026) — correção 2 (Q-1/M-1) da it.1, `integracao-aviso.tres-provedores.spec.ts`; aprendizado 1 do `EVALUATION.md`.
