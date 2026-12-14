@@ -320,6 +320,7 @@
 **Problema**: quando a captura não pega nada (logger trocado, nível errado, evento que não disparou), `linhas.every(l => !regex.test(l))` é `true` sobre `[]` e a guarda passa sem provar nada (T-LOG-001).
 **Regra**: (1) toda guarda de ausência sobre coleção asserta primeiro a cardinalidade (`expect(linhas.length).toBeGreaterThan(0)`, de preferência o número exato de linhas esperado); (2) controle positivo: injetar um valor sensível conhecido numa execução de controle e provar que a guarda o acusa; (3) vale para qualquer `every`/`not.toContain` sobre resultado de captura. Irmã de J-005 e J-013.
 **Origem**: algar, rodada monitoramento-servico-publicado (25/11/2026) — `servico-publicado-operacao.spec.ts` T-LOG-001, endurecido pelo QA na it.2.
+**Reforço (14/12/2026, iara, 009-particoes-2027, vitest)**: variante com lista NÃO vazia. O teste do redator de log disparava a CLI contra um host `.invalid`; o erro (`ENOTFOUND`) não carrega URL, usuário nem senha, então "0 ocorrência do segredo" passava com o erro cru no log — mutante vivo com 16 unitários + 22 de banco verdes. O erro tem de ser PLANTADO com o segredo: pool falso cujo `connect()` e `query()` rejeitam com mensagem contendo URL, usuário, senha e host sentinelas, mais `detail` e `where`; a asserção cobre o retorno e toda linha do log. Mutantes de aceite: "log do erro cru" e "um campo fora do redator".
 
 ### J-039 — Worktree com `node_modules` por symlink para um checkout em OUTRA branch dá falso vermelho (e falso verde): dependências da mesma base antes de medir a linha de base
 
