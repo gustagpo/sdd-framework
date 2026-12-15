@@ -135,6 +135,7 @@
 **Reforço (23/09/2026, algar consumo-hyperflow-repasse)**: rotular o mutante pelo MÉTODO (não pela linha) revelou que 2 sobreviventes "distintos" eram o mesmo caminho sem teste; mutante que morre por erro de tipo não prova teste.
 
 **Reforço (14/12/2026, algar, cobranca-pelo-cadastro-pagamento)**: o sinal mais barato de mutante que não compilou é o **total de testes**. A suíte do arquivo cai inteira por erro de TS e o número de vermelhos pode coincidir com o da baseline do recorte, dando falso "morto" ou falso "igual". Toda medição de mutante confere o total de testes executados contra a rodada sem mutante; total menor = mutante inválido, refazer. Foi essa conferência que mostrou que "carimbo antes do HTTP" estava sem teste.
+**Reforço (algar, rodada envio-sige-pelo-cadastro (15/12/2026))**: para desligar um ramo, `if (false)` pode quebrar a inferência de tipo (TS2345) e virar erro de carga. Usar `if (x && Date.now() < 0)`: o compilador mantém os tipos e o ramo nunca executa. Um mutante contado como morto com 0 testes foi descartado e refeito.
 
 ### J-014 — Asserção que pina um MOMENTO (posição absoluta, `slice(-2)`, "X é o último") em vez da REGRA (ordem relativa, contiguidade, conjunto) transforma toda união aditiva futura em falsa regressão — e a mudança do teste alheio é DESVIO registrado, não edição silenciosa
 
@@ -365,3 +366,17 @@
 **Problema**: os casos foram escritos uma vez, dentro do `describe` de um provedor, com o título dizendo "os 3 provedores". O terceiro seguia por um caminho antigo, sem conferência de valor nem de identificador, e nenhum teste passava por ele.
 **Regra**: regra multi-variante ⇒ `describe.each(variantes)` com um **controle positivo por variante** (o caso feliz que prova que o teste percorre o caminho daquela variante); a variante que precisa de dublê próprio declara o dublê na tabela do `each`. Um mutante por variante ("esta variante usa o caminho antigo") fecha a prova.
 **Origem**: algar, rodada cobranca-pelo-cadastro-pagamento (14/12/2026) — correção 2 (Q-1/M-1) da it.1, `integracao-aviso.tres-provedores.spec.ts`; aprendizado 1 do `EVALUATION.md`.
+
+### J-045 — Suíte completa num processo só estoura a memória perto do fim e NÃO imprime a linha de totais: parece verde para quem procura `FAIL`
+
+**Contexto**: monorepo Nest com mais de 1.100 suítes e teto de memória para a rodada.
+**Problema**: com 1 worker e heap limitado, o processo morria nas últimas suítes. A saída tinha milhares de `PASS`, nenhum `FAIL` novo e nenhuma linha `Tests:`. Quem filtra só `FAIL` registra "0 regressão" de uma medição incompleta. Aumentar workers com heap menor (2 × 1536 MB) também estourou.
+**Regra**: (1) suíte grande roda em `--shard=i/N`, uma parte por vez, 1 worker com heap maior (1 × 2560 MB funcionou); (2) medição só vale com a linha de totais de **cada** parte (ou `--json`) e código de saída conferido; somar suítes e testes e comparar com a linha de base medida do mesmo jeito; (3) o relatório traz o total, nunca só a lista de falhas; (4) alternativa: `workerIdleMemoryLimit`.
+**Origem**: algar, rodada envio-sige-pelo-cadastro (15/12/2026) — Q-6 e "Aprendizados" do `EVALUATION.md`. Complementa P-223 (orçamento de memória) e P-008 (linha de base).
+
+### J-046 — Trava ou intervalo mínimo que mora no REPOSITÓRIO não é coberto por spec de service com repositório dublê
+
+**Contexto**: regra "1 verificação por registro a cada 60 s", implementada na reserva do repositório, dentro da transação.
+**Problema**: o spec do service usava um dublê que já devolvia a recusa. O mutante que removia a trava sobreviveu com a suíte verde: o teste provava que o service traduz a recusa, não que a recusa acontece.
+**Regra**: (1) para cada regra, escrever **onde** ela mora; se for no repositório, o caso fica num spec do repositório com transação dublê que registra a ordem (trava → leitura → decisão → escrita); (2) o spec do service cobre só a tradução do resultado; (3) o mutante é aplicado na classe que contém a regra.
+**Origem**: algar, rodada envio-sige-pelo-cadastro (15/12/2026) — mutante M6 da it.1, `sige-verificacao.repository.reserva.spec.ts`. Irmã de J-043 e J-032.
