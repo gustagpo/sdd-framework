@@ -380,3 +380,10 @@
 **Problema**: o spec do service usava um dublê que já devolvia a recusa. O mutante que removia a trava sobreviveu com a suíte verde: o teste provava que o service traduz a recusa, não que a recusa acontece.
 **Regra**: (1) para cada regra, escrever **onde** ela mora; se for no repositório, o caso fica num spec do repositório com transação dublê que registra a ordem (trava → leitura → decisão → escrita); (2) o spec do service cobre só a tradução do resultado; (3) o mutante é aplicado na classe que contém a regra.
 **Origem**: algar, rodada envio-sige-pelo-cadastro (15/12/2026) — mutante M6 da it.1, `sige-verificacao.repository.reserva.spec.ts`. Irmã de J-043 e J-032.
+
+### J-047 — Dublê de repositório de FILA respeita filtro, ordem e limite: o que devolve a lista inteira esconde a fila travada
+
+**Contexto**: job com teto por passada; 358 testes verdes com repositório dublê.
+**Problema**: o dublê ignorava `max` e a ordem, então o item bom sempre chegava ao service. A fila travada por itens ruins no topo (N-104) só apareceu quando o QA escreveu um dublê que aplica `LIMIT` e `ORDER BY`.
+**Regra**: (1) dublê de leitura paginada aplica o filtro, a ordem e o limite da consulta real; (2) caso obrigatório por fila: N itens que o job não processa no topo (N ≥ teto) + 1 item bom ⇒ o bom é atendido em poucas passadas, sem furar o teto; um caso por motivo de pular; (3) o filtro do dublê é uma cópia, então o `where` real fica fixado no spec do repositório, e os dois mudam no mesmo commit; (4) mutantes: tirar o filtro da consulta e tirar o rodízio, separados.
+**Origem**: algar, rodada integracao-mediquo-telemedicina (15/12/2026) — `mediquo-fila-justa.spec.ts`. Irmã de J-028 e J-046.
