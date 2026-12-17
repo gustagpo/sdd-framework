@@ -242,6 +242,8 @@
 **Regra**: a telemetria por evento (`RUN.jsonl`) é também o **log de retomada**: ao reabrir uma rodada, o orquestrador lê os eventos concluídos, confirma os artefatos correspondentes em disco (P-023) e **retoma do primeiro passo sem evento de conclusão**; passo concluído não se refaz — se o usuário quiser refazer, é decisão explícita, não default. Na rodada real isso economizou ~15 min de agente e, mais importante, preservou as decisões já aprovadas nos gates anteriores.
 **Origem**: algar, rodada esteira-cobranca-inadimplencia (31/07/2026) — retomada após interrupção, Passo 1 preservado.
 
+**Reforço (algar, rodada sige-lancamento-por-assinatura (16/12/2026))**: a sessão caiu com o Gate 3 **apresentado e sem resposta**. A sessão nova leu o `RUN.jsonl`, viu o Passo 3 concluído sem evento de gate e reapresentou o gate a partir do CONTRACT, sem refazer nada. Regra extra: gate sem evento de decisão é reapresentado, nunca presumido aprovado; e a base git é conferida de novo antes de criar as worktrees (P-092).
+
 ### P-026 — Contagem de testes relatada por agente se confere por medição própria do orquestrador — e divergência não reproduzível se registra como NÃO EXPLICADA
 
 **Contexto**: passos 4/5/6 do SDD em que agentes relatam "N suítes / M testes" como evidência de progresso/regressão, e o orquestrador decide gates com base nesses números.
@@ -1232,3 +1234,10 @@
 **Problema**: a condição virou texto de runbook. No código, amostra vazia significava a base inteira: um clique enviaria dados reais de todos os clientes. Os papéis deram a mitigação como feita até o Security procurar onde ela era imposta.
 **Regra**: (1) cada mitigação de risco aceito ganha, no CONTRACT, a coluna "imposta por: código | infra | pessoa"; (2) se a falha é irreversível ou expõe dado pessoal, "pessoa" não basta: parâmetro lido a cada uso, em que ausente, ilegível ou qualquer valor fora do exato **exige** a condição; (3) a recusa vem antes de qualquer escrita, com código de erro próprio e caso de teste para ausente e para erro de leitura; (4) o runbook diz quando afrouxar e o passo que volta ao seguro.
 **Origem**: algar, rodada integracao-mediquo-telemedicina (15/12/2026) — D-G3-3, S-M1/B-2 do `EVALUATION.md`. Irmã de P-242 (interruptor sem código) e P-245.
+
+### P-247 [processo][orquestrador][team-leader][dev-backend][devops][passo-5][passo-6] — O Passo 5 só fecha com a lista escrita de lacunas do contrato, cada uma com decisão: fechar agora, aceitar (usuário) ou débito
+
+**Contexto**: o Dev entregou o Passo 5 com build e testes verdes em três repositórios. O resumo dizia "implementado".
+**Problema**: a lista "fora do contrato", no fim do documento do Dev, tinha 17 itens. Alguns eram o centro da feature: continuação em partes sem republicar, limite por minuto criado e sem uso, conferência do código ausente. Os testes não acusavam, porque ninguém tinha escrito teste para o que faltou. Ir direto à avaliação gastaria quatro avaliadores para descobrir o que o autor já sabia.
+**Regra**: (1) a entrega do Passo 5 tem a seção "Fora do contrato", por item do CONTRACT, mesmo vazia ("nenhuma"); (2) antes do Passo 6 o orquestrador dá um destino a cada item: fechar agora, aceitar com decisão do usuário, ou débito; nenhum fica sem destino; (3) item que muda regra aprovada no gate é decisão do usuário, com o efeito colateral escrito, não só o desvio; (4) o aceite é gravado no CONTRACT ou no runbook, porque os avaliadores leem esses arquivos; (5) parâmetro criado sem código que o leia é lacuna, não detalhe (P-242).
+**Origem**: algar, rodada sige-lancamento-por-assinatura (16/12/2026) — `drafts/IMPLEMENTACAO.dev-backend.md` §(e) e "Iteração 2". A 2ª rodada do Passo 5 fechou as lacunas; o Passo 6 ainda achou 2 ALTAS, mas em código que existia. Irmã de P-051 (desvio consciente com risco escrito).

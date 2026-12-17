@@ -332,6 +332,8 @@
 **Reforço (12/12/2026, algar, pessoa-validacao-documento-serasa)**: o risco tem 2 sentidos — com o checkout principal em outra base o back deu **falso verde** (testes passando contra dependências que a branch não usa) e o build do front deu falso vermelho em arquivo não tocado. Alternativa barata à instalação: symlink para o `node_modules` de **outro worktree da mesma base**, provado por `git diff origin/<base> -- package.json <lockfiles>` vazio; registrar o doador no EVALUATION/RESUME (se ele for removido, o symlink quebra).
 **Reforço (13/12/2026, algar, empresas-cnpj-cadastro)**: o mesmo `node_modules` compartilhado seguia sem o pacote transitivo (`glob`) já apontado em 11/12: boot e suítes de DI vermelhos antes e depois da feature, boot provado com `NODE_PATH`. Ambiente de worktree quebrado é débito com dono e prazo, não nota de rodapé repetida.
 
+**Reforço (algar, rodada sige-lancamento-por-assinatura (16/12/2026))**: numa das worktrees faltavam o executável do framework e um pacote transitivo, que o CI instala pelo lockfile. O `tsc -p <tsconfig de build> --noEmit` serviu de prova de tipos, mas **não** é o build: a entrega diz qual base não teve build real, e o CI do PR é quem fecha. Usar o executável de outra worktree mistura dependências de outra base.
+
 ### J-040 — Método de repositório existente que passa a usar `$transaction` + `$queryRaw … FOR UPDATE` quebra dublês de Prisma montados à mão em specs de OUTRAS features: a lista de testes afetados sai de grep
 
 **Contexto**: feature que acrescenta trava e leitura de um model novo a `update`/`delete` de um repositório antigo. Vários specs (da própria entidade e de features vizinhas) instanciam a classe real com um `makePrisma()` próprio.
@@ -387,3 +389,10 @@
 **Problema**: o dublê ignorava `max` e a ordem, então o item bom sempre chegava ao service. A fila travada por itens ruins no topo (N-104) só apareceu quando o QA escreveu um dublê que aplica `LIMIT` e `ORDER BY`.
 **Regra**: (1) dublê de leitura paginada aplica o filtro, a ordem e o limite da consulta real; (2) caso obrigatório por fila: N itens que o job não processa no topo (N ≥ teto) + 1 item bom ⇒ o bom é atendido em poucas passadas, sem furar o teto; um caso por motivo de pular; (3) o filtro do dublê é uma cópia, então o `where` real fica fixado no spec do repositório, e os dois mudam no mesmo commit; (4) mutantes: tirar o filtro da consulta e tirar o rodízio, separados.
 **Origem**: algar, rodada integracao-mediquo-telemedicina (15/12/2026) — `mediquo-fila-justa.spec.ts`. Irmã de J-028 e J-046.
+
+### J-048 — Valor-limite escrito no contrato vira vetor literal: o caso "parecido" deixa vivo o mutante de fronteira
+
+**Contexto**: função pura de divisão em centavos, com a regra "parte negativa bloqueia" e vetores comuns a três repositórios.
+**Problema**: o contrato citava −0,01 como limite, e o vetor usava um negativo bem maior. O mutante `< 0` → `< -1` passou com todos os vetores verdes.
+**Regra**: (1) cada limite numérico do contrato vira vetor com **aquele** valor e com o vizinho do outro lado (−1, 0 e 1 centavo); (2) o mutante de fronteira (troca do operador ou deslocamento de 1 unidade) entra na lista mínima de mutantes de função de dinheiro; (3) com vetores compartilhados, o caso novo entra nos N repositórios e o sha fixado muda nos N no mesmo passo.
+**Origem**: algar, rodada sige-lancamento-por-assinatura (16/12/2026) — QA-2, vetor F24 de `sige-divisao.vetores.json`. Irmã de J-043 (um caso que só a guarda separa).
