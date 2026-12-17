@@ -162,6 +162,7 @@
 - P-244 [processo][team-leader][orquestrador][security][gates][passo-1][passo-3][passo-7] Decisão em autonomia que é premissa de segurança (conta separada × compartilhada) vai ao gate como "muda o desenho se invertida" — coluna do que quebra, abre todo digest, desenho seguro nas duas respostas; inverter no Gate Final gerou 1 ALTA e mais uma iteração
 - P-245 [processo][ops][devops][qa][team-leader][passo-5][passo-6][passo-7] Artefato citado no runbook tem de existir no disco (script de sonda nunca escrito passou por 4 avaliadores) e a prova tem de servir à condição (sonda de leitura não prova escrita) — extrair caminhos e IDs de condição do runbook/EVALUATION e conferir no Passo 6
 - P-246 [processo][security][ops][devops][team-leader][qa][gates][passo-3][passo-5][passo-6] Mitigação de risco aceito só no runbook não é trava — coluna "imposta por: código / infra / pessoa" no CONTRACT; irreversível ou dado pessoal ⇒ parâmetro em que ausente/ilegível EXIGE a condição, recusa antes de escrever
+- P-247 [processo][orquestrador][team-leader][dev-backend][devops][passo-5][passo-6] Passo 5 só fecha com a lista escrita "fora do contrato", item a item com destino (fechar agora / aceite do usuário / débito) — build e testes verdes escondiam 17 lacunas que o próprio Dev já conhecia; aceite vai para o CONTRACT ou runbook
 
 ## Stack: Jest — transversal (stacks/jest.md)
 
@@ -213,6 +214,7 @@
 - J-045 [jest][qa][ambiente][passo-4][passo-6] Suíte completa num processo só estoura a memória no fim e não imprime `Tests:` (parece verde por ausência de `FAIL`) — `--shard=i/N` em série, 1 worker com heap maior, total de cada parte conferido e somado
 - J-046 [jest][mutacao][duble][qa][dev-backend][passo-4][passo-6] Trava/intervalo que mora no repositório não é coberto por spec de service com repositório dublê (mutante sobrevive) — caso no spec do repositório com transação dublê que registra a ordem
 - J-047 [jest][duble][jobs][fila][qa][dev-backend][passo-4][passo-6] Dublê de repositório de fila respeita filtro, ordem e limite (o que devolve tudo escondeu fila travada com 358 verdes) — caso "N itens não processáveis no topo ≥ teto + 1 bom"; `where` real fixado no spec do repositório
+- J-048 [jest][vetores][mutacao][dinheiro][qa][dev-backend][passo-4][passo-6] Valor-limite do contrato (−0,01) vira vetor LITERAL com o vizinho do outro lado — o caso "parecido" deixou vivo o mutante `< 0` → `< -1`
 
 ## Stack: NestJS (stacks/nestjs.md)
 
@@ -322,6 +324,7 @@
 - N-102 [nestjs][integracao][concorrencia][idempotencia][dev-backend][security][qa][passo-3][passo-5][passo-6] Criação em API externa sem idempotência: marca "em voo" antes do POST, retomada pesquisa por número de documento próprio, id devolvido vai para "a conferir" e só vale se a consulta trouxer só registros nossos — fornecedor devolveu o mesmo id a 2 criações simultâneas; conta compartilhada anula a serialização própria
 - N-103 [nestjs][postgres][security][dev-backend][qa][passo-3][passo-5][passo-6] Texto livre enviado a sistema externo: mesma classe de caracteres na entrada, no CHECK e na releitura — só C0/DEL deixa passar bidi, invisíveis e C1; vetores comuns entre repositórios, escritos como escape
 - N-104 [nestjs][prisma][jobs][fila][cron][dev-backend][qa][passo-3][passo-5][passo-6] Job com teto: elegibilidade filtrada em memória depois do `LIMIT` trava a fila com resumo `OK` — motivo permanente sai no `WHERE` e linha lida sem trabalho vai para o fim da fila, em todas as filas do job
+- N-105 [nestjs][jobs][integracao][dinheiro][fail-closed][dev-backend][qa][security][passo-3][passo-5][passo-6] Consulta que decide "nada a fazer"/"já removido"/qual regra usar: ausente × nosso × de outro × falha têm nome próprio, nunca `null`, lista vazia ou padrão — `catch { return 0 }` fechou pendência com lançamentos vivos; falha propaga (fila repete ou 503)
 
 ## Stack: React + Vite (stacks/react-vite.md)
 
