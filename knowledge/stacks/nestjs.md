@@ -730,3 +730,10 @@
 **Problema**: o filtro barrava só `\x00-\x1F` e `\x7F`. Passavam inversão de direção (`U+202E`), invisíveis (`U+200B`, `U+00AD`, `U+FEFF`) e C1 (`U+0080`–`U+009F`): nome que parece certo na tela, não casa no fornecedor e pode enganar quem confere.
 **Regra**: (1) uma constante única por repositório, aplicada ao valor **bruto** (antes do `trim`); (2) o CHECK do banco recusa a mesma classe (no PostgreSQL, por escapes `\uXXXX` na expressão regular, banco em UTF-8) e é sondado pela definição gravada no catálogo; (3) a releitura repete o filtro, porque o dado pode ter entrado por SQL; fora da regra = tratado como ausente; (4) vetores de teste comuns aos repositórios, com os caracteres escritos como escape, nunca literais.
 **Origem**: algar, rodada envio-sige-pelo-cadastro (15/12/2026) — MÉDIA-2/COR-B03, vetores `sige-cadeia.vetores.json`, mutantes M12a–d.
+
+### N-104 — Job com teto por passada: o que nunca será tentado sai no `WHERE`, e a linha lida que não gera trabalho vai para o fim da fila — filtrar em memória depois do `LIMIT` trava a fila inteira
+
+**Contexto**: job que lê `take: teto` por `pendente_desde ASC` e chama uma API externa por pessoa.
+**Problema**: a consulta trazia também linhas com erro permanente ou tentativas esgotadas, e o job as pulava em memória, **depois** do limite. Elas não saíam do topo: com o teto do 1º dia (`5`), 5 registros ruins paravam a base inteira, e o resumo continuava `OK`.
+**Regra**: (1) a condição "não tentar de novo" vai no `WHERE`, com a mesma lista fechada de motivos usada pelo código; (2) o que só se descobre depois de ler (dado insuficiente, corpo igual ao recusado) move a linha para o fim da fila, com escrita condicionada à trava livre — as duas defesas são necessárias, cada uma cobre um caso; (3) o teto conta itens **com chamada**, e o tamanho da página de leitura é outra coisa; (4) vale para **todas** as filas do job (a de desativações tinha o mesmo defeito); (5) o resumo mostra lidas × processadas, para "leu 5, fez 0" aparecer.
+**Origem**: algar, rodada integracao-mediquo-telemedicina (15/12/2026) — C-1/B-1 do `EVALUATION.md`, mutantes M1 e M2 da it.2. Teste: J-047.
